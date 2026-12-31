@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div><p class="eyebrow">OVERVIEW</p><h1>Your expenses</h1><p class="muted">Here is what's happening with your money.</p></div>
+  <div class="date-pill">Today · {{ today_total|money }}</div>
+</header>
+
+<section class="summary-grid">
+  <article class="summary-card"><span class="card-label">Spent today</span><strong>{{ today_total|money }}</strong><span class="card-note">Today's total spending</span></article>
+  <article class="summary-card featured"><span class="card-label">This month</span><strong>{{ month_total|money }}</strong><span class="card-note">Selected month spending</span></article>
+  <article class="summary-card"><span class="card-label">All-time spending</span><strong>{{ all_total|money }}</strong><span class="card-note">Since you joined</span></article>
+</section>
+
+<section class="content-grid">
+  <article class="panel add-panel">
+    <div class="panel-heading"><div><p class="eyebrow">NEW TRANSACTION</p><h2>Add an expense</h2></div><span class="round-icon">＋</span></div>
+    <form method="post" action="{{ url_for('main.add_expense') }}" class="expense-form">
+      <label>Expense name<input name="title" placeholder="e.g. Lunch with team" maxlength="100" required></label>
+      <div class="form-row">
+        <label>Amount (₹)<input type="number" name="amount" min="0.01" max="10000000" step="0.01" placeholder="0.00" required></label>
+        <label>Date<input type="date" name="spent_on" value="{{ today if today is defined else '' }}" required></label>
+      </div>
+      <label>Category<select name="category" required>{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label>
+      <button class="primary full" type="submit">＋ Add expense</button>
+    </form>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">SPENDING TREND</p><h2>Last 7 days</h2></div><span class="muted small">Daily total</span></div>
+    <div class="weekly-chart">
+      {% for item in week %}
+      <div class="chart-column"><div class="chart-value">{{ (item.amount / 100)|round(0)|int }}</div><div class="chart-track"><div class="chart-fill" style="height: {{ (item.amount / week_max * 100)|round|int }}%"></div></div><span>{{ item.label }}</span></div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="panel transactions" id="transactions">
+  <div class="panel-heading transaction-heading">
+    <div><p class="eyebrow">YOUR ACTIVITY</p><h2>Recent transactions</h2></div>
+    <form method="get"><input type="month" name="month" value="{{ month }}"><button class="secondary" type="submit">Filter</button></form>
+  </div>
+  {% if expenses %}
+  <div class="table-wrap"><table><thead><tr><th>Expense</th><th>Category</th><th>Date</th><th class="amount-cell">Amount</th><th></th></tr></thead><tbody>
+  {% for expense in expenses %}
+  <tr><td><strong>{{ expense.title }}</strong></td><td><span class="category-tag">{{ expense.category }}</span></td><td>{{ expense.spent_on.strftime('%d %b %Y') }}</td><td class="amount-cell">− {{ expense.amount_paise|money }}</td><td><form method="post" action="{{ url_for('main.delete_expense', expense_id=expense.id) }}" data-confirm="Delete this expense?"><button class="delete-button" type="submit" aria-label="Delete {{ expense.title }}">Delete</button></form></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><span>◌</span><h3>No expenses found</h3><p>Add your first expense or choose another month.</p></div>{% endif %}
+</section>
+{% endblock %}
